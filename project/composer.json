@@ -1,0 +1,8 @@
+{
+"name": "team9/comp1230-project",
+"autoload": {
+    "psr-4": {
+        "App\\": "src/"
+    }
+}
+}
