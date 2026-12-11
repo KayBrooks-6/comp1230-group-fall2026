@@ -1,6 +1,7 @@
 <?php
 $teamNumber = (string) ($teamNumber ?? '9');
 $section = (string) ($section ?? '104 (CRN: 15556)');
+$videoUrl = (string) ($videoUrl ?? url('/video.mp4'));
 ?>
 
 <section class="card shadow-sm mb-4">
@@ -40,9 +41,12 @@ $section = (string) ($section ?? '104 (CRN: 15556)');
                         </td>
                         <td>
                             <a href="<?= e(url('/aud-phase1.pdf')) ?>" target="_blank" rel="noopener noreferrer" class="me-2">Phase 1 PDF</a>
-                            <a href="<?= e(url('/aud-phase2.pdf')) ?>" target="_blank" rel="noopener noreferrer">Phase 2 PDF</a>
+                            <a href="<?= e(url('/aud-phase2.pdf')) ?>" target="_blank" rel="noopener noreferrer" class="me-2">Phase 2 PDF</a>
+                            <a href="<?= e(url('/aud-phase3.pdf')) ?>" target="_blank" rel="noopener noreferrer">Phase 3 PDF</a>
                         </td>
-                        <td>Phase 1</td>
+                        <td>
+                            <a href="<?= e($videoUrl) ?>" target="_blank" rel="noopener noreferrer">Video</a>
+                        </td>
                     </tr>
                     <tr>
                         <th scope="row" class="fw-semibold">Kay Brooks</th>
@@ -54,9 +58,12 @@ $section = (string) ($section ?? '104 (CRN: 15556)');
                         </td>
                         <td>
                             <a href="<?= e(url('/aud-phase1.pdf')) ?>" target="_blank" rel="noopener noreferrer" class="me-2">Phase 1 PDF</a>
-                            <a href="<?= e(url('/aud-phase2.pdf')) ?>" target="_blank" rel="noopener noreferrer">Phase 2 PDF</a>
+                            <a href="<?= e(url('/aud-phase2.pdf')) ?>" target="_blank" rel="noopener noreferrer" class="me-2">Phase 2 PDF</a>
+                            <a href="<?= e(url('/aud-phase3.pdf')) ?>" target="_blank" rel="noopener noreferrer">Phase 3 PDF</a>
                         </td>
-                        <td>Phase 1</td>
+                        <td>
+                            <a href="<?= e($videoUrl) ?>" target="_blank" rel="noopener noreferrer">Video</a>
+                        </td>
                     </tr>
                     <tr>
                         <th scope="row" class="fw-semibold">Kyle Ramharack</th>
@@ -68,9 +75,12 @@ $section = (string) ($section ?? '104 (CRN: 15556)');
                         </td>
                         <td>
                             <a href="<?= e(url('/aud-phase1.pdf')) ?>" target="_blank" rel="noopener noreferrer" class="me-2">Phase 1 PDF</a>
-                            <a href="<?= e(url('/aud-phase2.pdf')) ?>" target="_blank" rel="noopener noreferrer">Phase 2 PDF</a>
+                            <a href="<?= e(url('/aud-phase2.pdf')) ?>" target="_blank" rel="noopener noreferrer" class="me-2">Phase 2 PDF</a>
+                            <a href="<?= e(url('/aud-phase3.pdf')) ?>" target="_blank" rel="noopener noreferrer">Phase 3 PDF</a>
                         </td>
-                        <td>Phase 1</td>
+                        <td>
+                            <a href="<?= e($videoUrl) ?>" target="_blank" rel="noopener noreferrer">Video</a>
+                        </td>
                     </tr>
                 </tbody>
             </table>
