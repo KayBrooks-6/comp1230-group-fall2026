@@ -1,7 +1,6 @@
 <?php
 $teamNumber = (string) ($teamNumber ?? '9');
 $section = (string) ($section ?? '104 (CRN: 15556)');
-$videoUrl = (string) ($videoUrl ?? url('/video.mp4'));
 ?>
 
 <section class="card shadow-sm mb-4">
@@ -45,7 +44,7 @@ $videoUrl = (string) ($videoUrl ?? url('/video.mp4'));
                             <a href="<?= e(url('/aud-phase3.pdf')) ?>" target="_blank" rel="noopener noreferrer">Phase 3 PDF</a>
                         </td>
                         <td>
-                            <a href="<?= e($videoUrl) ?>" target="_blank" rel="noopener noreferrer">Video</a>
+                            <a href="<?= e(url('/aud-video.pdf')) ?>" target="_blank" rel="noopener noreferrer">Video</a>
                         </td>
                     </tr>
                     <tr>
@@ -62,7 +61,7 @@ $videoUrl = (string) ($videoUrl ?? url('/video.mp4'));
                             <a href="<?= e(url('/aud-phase3.pdf')) ?>" target="_blank" rel="noopener noreferrer">Phase 3 PDF</a>
                         </td>
                         <td>
-                            <a href="<?= e($videoUrl) ?>" target="_blank" rel="noopener noreferrer">Video</a>
+                            <a href="<?= e(url('/aud-video.pdf')) ?>" target="_blank" rel="noopener noreferrer">Video</a>
                         </td>
                     </tr>
                     <tr>
@@ -79,7 +78,7 @@ $videoUrl = (string) ($videoUrl ?? url('/video.mp4'));
                             <a href="<?= e(url('/aud-phase3.pdf')) ?>" target="_blank" rel="noopener noreferrer">Phase 3 PDF</a>
                         </td>
                         <td>
-                            <a href="<?= e($videoUrl) ?>" target="_blank" rel="noopener noreferrer">Video</a>
+                            <a href="<?= e(url('/aud-video.pdf')) ?>" target="_blank" rel="noopener noreferrer">Video</a>
                         </td>
                     </tr>
                 </tbody>
