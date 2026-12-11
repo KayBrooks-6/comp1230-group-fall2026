@@ -1,5 +1,10 @@
 <?php
 // bootstrap.php
+declare(strict_types=1);
+
+
+use App\ErrorHandler;
+use App\Logger;
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -23,6 +28,12 @@ spl_autoload_register(function (string $class): void {
         require_once $file;
     }
 });
+$errorHandler = new ErrorHandler();
+$errorHandler->register((bool) ($isApi ?? false));
+
+$logger = new Logger(__DIR__ . '/log/app.log');
+$errorHandler->setLogger($logger);
+$errorHandler->configure(true);
 
 require_once __DIR__ . '/lib/config.php';
 require_once __DIR__ . '/lib/helpers.php';
