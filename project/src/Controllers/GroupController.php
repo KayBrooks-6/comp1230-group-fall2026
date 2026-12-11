@@ -16,19 +16,46 @@ class GroupController
     // GET /
     public function index(): void
     {
-        // TODO: fetch groups with places_left via $this->groups and render 'groups/index'
+        $groups = $this->groups->allWithPlacesLeft();
+
+        $this->view->show('index', [
+            'title'  => 'Study Groups',
+            'groups' => $groups,
+        ]);
     }
 
     // GET /groups/add
     public function createForm(): void
     {
-        // TODO: require login (redirect to /login), render create form view
+        if (!isset($_SESSION['user']['id'])) {
+            redirect('/login');
+        }
+
+        $this->view->show('group', [
+            'title' => 'Create Study Group',
+        ]);
     }
 
     // POST /groups/add
     public function create(): void
     {
-        // TODO: require login, validate input, insert group + owner membership, PRG redirect to /
+        if (!isset($_SESSION['user']['id'])) {
+            redirect('/login');
+        }
+
+        $errors = $this->groups->validate($_POST);
+        if ($errors !== []) {
+            $this->view->show('group', [
+                'title'  => 'Create Study Group',
+                'errors' => $errors,
+                'old'    => $_POST,
+            ]);
+            return;
+        }
+
+        $this->groups->create((int) $_SESSION['user']['id'], $_POST);
+        $_SESSION['success'] = 'Study group created.';
+        redirect('/');
     }
 
     // GET /groups/{id}
@@ -49,35 +76,96 @@ class GroupController
         $error = $_SESSION['error'] ?? null;
         unset($_SESSION['success'], $_SESSION['error']);
 
-        $this->view->show('groups/show', [
-            'title' => $group['title'] . ' - Study Group',
-            'group' => $group,
-            'members' => $members,
+        $this->view->show('show', [
+            'title'         => $group['title'] . ' - Study Group',
+            'group'         => $group,
+            'members'       => $members,
             'currentUserId' => $currentUserId,
-            'isOwner' => $isOwner,
-            'isMember' => $isMember,
-            'placesLeft' => $placesLeft,
-            'success' => $success,
-            'error' => $error,
+            'isOwner'       => $isOwner,
+            'isMember'      => $isMember,
+            'placesLeft'    => $placesLeft,
+            'success'       => $success,
+            'error'         => $error,
         ]);
     }
 
     // GET /groups/{id}/edit
     public function editForm(int $id): void
     {
-        // TODO: require login, find group (404 if missing), check owner (403 if not owner), render edit form
+        if (!isset($_SESSION['user']['id'])) {
+            redirect('/login');
+        }
+
+        $group = $this->groups->findWithOwnerAndCounts($id);
+        if (!$group) {
+            notFound('Group not found.');
+        }
+
+        if ((int) $group['owner_id'] !== (int) $_SESSION['user']['id']) {
+            http_response_code(403);
+            exit('You can only edit your own study groups.');
+        }
+
+        $this->view->show('group-edit', [
+            'title' => 'Edit Study Group',
+            'group' => $group,
+        ]);
     }
 
     // POST /groups/{id}/edit
     public function update(int $id): void
     {
-        // TODO: require login, find group (404 if missing), check owner (403 if not owner), validate & update, redirect to /
+        if (!isset($_SESSION['user']['id'])) {
+            redirect('/login');
+        }
+
+        $group = $this->groups->findWithOwnerAndCounts($id);
+        if (!$group) {
+            notFound('Group not found.');
+        }
+
+        $userId = (int) $_SESSION['user']['id'];
+        if ((int) $group['owner_id'] !== $userId) {
+            http_response_code(403);
+            exit('You can only edit your own study groups.');
+        }
+
+        $errors = $this->groups->validate($_POST);
+        if ($errors !== []) {
+            $this->view->show('group-edit', [
+                'title'  => 'Edit Study Group',
+                'group'  => array_merge($group, $_POST),
+                'errors' => $errors,
+            ]);
+            return;
+        }
+
+        $this->groups->update($id, $userId, $_POST);
+        $_SESSION['success'] = 'Study group updated.';
+        redirect('/');
     }
 
     // POST /groups/{id}/delete
     public function delete(int $id): void
     {
-        // TODO: require login, find group (404 if missing), check owner (403 if not owner), delete group, redirect to /
+        if (!isset($_SESSION['user']['id'])) {
+            redirect('/login');
+        }
+
+        $group = $this->groups->findWithOwnerAndCounts($id);
+        if (!$group) {
+            notFound('Group not found.');
+        }
+
+        $userId = (int) $_SESSION['user']['id'];
+        if ((int) $group['owner_id'] !== $userId) {
+            http_response_code(403);
+            exit('You can only delete your own study groups.');
+        }
+
+        $this->groups->delete($id, $userId);
+        $_SESSION['success'] = 'Study group deleted.';
+        redirect('/');
     }
 
     // POST /groups/{id}/join
@@ -171,7 +259,29 @@ class GroupController
     // GET /my-groups
     public function myGroups(): void
     {
-        // TODO: require login (redirect to /login), fetch owned & joined groups, render 'groups/my-groups'
+        if (!isset($_SESSION['user']['id'])) {
+            redirect('/login');
+        }
+
+        $userId = (int) $_SESSION['user']['id'];
+        $allGroups = $this->groups->allWithPlacesLeft();
+
+        $ownedGroups = array_values(array_filter(
+            $allGroups,
+            static fn(array $g): bool => (int) ($g['owner_id'] ?? 0) === $userId
+        ));
+
+        $joinedGroups = array_values(array_filter(
+            $allGroups,
+            fn(array $g): bool => (int) ($g['owner_id'] ?? 0) !== $userId
+                && $this->groups->isMember((int) ($g['id'] ?? 0), $userId)
+        ));
+
+        $this->view->show('my-groups', [
+            'title'        => 'My Study Groups',
+            'ownedGroups'  => $ownedGroups,
+            'joinedGroups' => $joinedGroups,
+        ]);
     }
 
     // GET /api/groups/upcoming
@@ -182,14 +292,14 @@ class GroupController
 
         foreach ($rows as $row) {
             $data[] = [
-                'id' => (int) $row['id'],
+                'id'          => (int) $row['id'],
                 'course_code' => (string) $row['course_code'],
-                'title' => (string) $row['title'],
-                'meets_at' => (string) $row['meets_at'],
-                'location' => (string) $row['location'],
-                'capacity' => (int) $row['capacity'],
+                'title'       => (string) $row['title'],
+                'meets_at'    => (string) $row['meets_at'],
+                'location'    => (string) $row['location'],
+                'capacity'    => (int) $row['capacity'],
                 'places_left' => max(0, (int) $row['places_left']),
-                'owner' => (string) $row['owner'],
+                'owner'       => (string) $row['owner'],
             ];
         }
 

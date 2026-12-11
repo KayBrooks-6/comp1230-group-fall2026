@@ -11,8 +11,22 @@ class GroupModel
 
     public function allWithPlacesLeft(): array
     {
-        // TODO: SELECT study_groups + owner display_name + LEFT JOIN memberships + COUNT + GROUP BY
-        return [];
+        $stmt = $this->pdo->query("
+            SELECT
+                study_groups.*,
+                users.display_name AS owner_name,
+                COUNT(memberships.user_id) AS member_count,
+                (study_groups.capacity - COUNT(memberships.user_id)) AS places_left
+            FROM study_groups
+            LEFT JOIN users ON study_groups.owner_id = users.id
+            LEFT JOIN memberships ON study_groups.id = memberships.group_id
+            GROUP BY
+                study_groups.id,
+                users.display_name
+            ORDER BY study_groups.meets_at ASC, study_groups.id ASC
+        ");
+
+        return $stmt->fetchAll();
     }
 
     public function findWithOwnerAndCounts(int $groupId): ?array
@@ -78,26 +92,98 @@ class GroupModel
 
     public function validate(array $input): array
     {
-        // TODO: validate course_code, title, description, meets_at, location, capacity; return array of errors ([] if valid)
-        return [];
+        $errors = [];
+
+        $courseCode = trim((string) ($input['course_code'] ?? ''));
+        $title      = trim((string) ($input['title'] ?? ''));
+        $meetsAt    = trim((string) ($input['meets_at'] ?? ''));
+        $location   = trim((string) ($input['location'] ?? ''));
+        $capacity   = filter_var($input['capacity'] ?? null, FILTER_VALIDATE_INT);
+
+        if ($courseCode === '') {
+            $errors['course_code'] = 'Course code is required.';
+        }
+        if ($title === '') {
+            $errors['title'] = 'Title is required.';
+        }
+        if ($meetsAt === '') {
+            $errors['meets_at'] = 'Meeting time is required.';
+        }
+        if ($location === '') {
+            $errors['location'] = 'Location is required.';
+        }
+        if ($capacity === false || $capacity < 1) {
+            $errors['capacity'] = 'Capacity must be at least 1.';
+        }
+
+        return $errors;
     }
 
     public function create(int $ownerId, array $data): int
     {
-        // TODO: INSERT into study_groups + INSERT owner into memberships; return new group id
-        return 0;
+        $this->pdo->beginTransaction();
+
+        try {
+            $stmt = $this->pdo->prepare("
+                INSERT INTO study_groups (owner_id, course_code, title, description, meets_at, location, capacity)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ");
+            $stmt->execute([
+                $ownerId,
+                trim((string) $data['course_code']),
+                trim((string) $data['title']),
+                trim((string) ($data['description'] ?? '')),
+                trim((string) $data['meets_at']),
+                trim((string) $data['location']),
+                (int) $data['capacity'],
+            ]);
+
+            $groupId = (int) $this->pdo->lastInsertId();
+
+            $memberStmt = $this->pdo->prepare("
+                INSERT INTO memberships (user_id, group_id)
+                VALUES (?, ?)
+            ");
+            $memberStmt->execute([$ownerId, $groupId]);
+
+            $this->pdo->commit();
+            return $groupId;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function update(int $groupId, int $ownerId, array $data): bool
     {
-        // TODO: UPDATE study_groups WHERE id = ? AND owner_id = ?
-        return false;
+        $stmt = $this->pdo->prepare("
+            UPDATE study_groups
+            SET course_code = ?, title = ?, description = ?, meets_at = ?, location = ?, capacity = ?
+            WHERE id = ? AND owner_id = ?
+        ");
+
+        return $stmt->execute([
+            trim((string) $data['course_code']),
+            trim((string) $data['title']),
+            trim((string) ($data['description'] ?? '')),
+            trim((string) $data['meets_at']),
+            trim((string) $data['location']),
+            (int) $data['capacity'],
+            $groupId,
+            $ownerId,
+        ]);
     }
 
     public function delete(int $groupId, int $ownerId): bool
     {
-        // TODO: DELETE from study_groups WHERE id = ? AND owner_id = ?
-        return false;
+        $stmt = $this->pdo->prepare("
+            DELETE FROM study_groups
+            WHERE id = ? AND owner_id = ?
+        ");
+
+        return $stmt->execute([$groupId, $ownerId]);
     }
 
     public function addMember(int $groupId, int $userId): bool

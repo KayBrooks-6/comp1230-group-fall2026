@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 $file = __DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if (PHP_SAPI === 'cli-server' && is_file($file) && basename($file) !== 'index.php') {
     return false;
@@ -25,7 +28,7 @@ $route  = '/' . trim(substr($path, strlen(BASE)), '/');
 $parts  = $route === '/' ? [] : explode('/', trim($route, '/'));
 $method = $_SERVER['REQUEST_METHOD'];
 
-$pdo = db(); // or whatever function/return your lib/db.php uses
+$pdo = db();
 $view = new View(__DIR__ . '/../views');
 $groupModel = new GroupModel($pdo);
 $userModel = new UserModel($pdo);

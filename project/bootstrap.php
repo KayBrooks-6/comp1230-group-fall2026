@@ -2,7 +2,6 @@
 // bootstrap.php
 declare(strict_types=1);
 
-
 use App\ErrorHandler;
 use App\Logger;
 
@@ -28,20 +27,28 @@ spl_autoload_register(function (string $class): void {
         require_once $file;
     }
 });
-$errorHandler = new ErrorHandler();
-$errorHandler->register((bool) ($isApi ?? false));
-
-$logger = new Logger(__DIR__ . '/log/app.log');
-$errorHandler->setLogger($logger);
-$errorHandler->configure(true);
 
 require_once __DIR__ . '/lib/config.php';
 require_once __DIR__ . '/lib/helpers.php';
 require_once __DIR__ . '/lib/csrf.php';
 require_once __DIR__ . '/lib/json.php';
+require_once __DIR__ . '/lib/db.php';
 
-config();
+$cfg = config();
+$isProduction = $cfg->get('errors.mode') === 'production';
 
-$pdo = require_once __DIR__ . '/lib/db.php';
+$errorHandler = new ErrorHandler();
+$errorHandler->register((bool) ($isApi ?? false));
+
+$logFile = (string) ($cfg->get('errors.log_file') ?: 'app.log');
+if (!str_starts_with($logFile, '/') && !preg_match('/^[A-Za-z]:[\\\\\/]/', $logFile)) {
+    $logFile = __DIR__ . '/' . ltrim($logFile, '/');
+}
+
+$logger = new Logger($logFile);
+$errorHandler->setLogger($logger);
+$errorHandler->configure($isProduction);
+
+$pdo = db();
 
 requireCsrf();

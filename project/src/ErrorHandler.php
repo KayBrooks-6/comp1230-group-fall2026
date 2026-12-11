@@ -33,7 +33,7 @@ set_error_handler(
     }
 );
     set_exception_handler([$this, 'handleException']);
-    register_shutdown_handler([$this, 'handleShutdown']);
+    register_shutdown_function([$this, 'handleShutdown']);
 }
 public function setLogger(Logger $logger): void {
     $this->logger = $logger;

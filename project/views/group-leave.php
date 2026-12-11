@@ -1,73 +1,76 @@
 <?php
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-    header('Allow: POST');
-    http_response_code(405);
-    exit;
-}
-require_once __DIR__ . '/csrf.php';
-requireCsrf();
-
-$logged_in = isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
-$user_id = $_SESSION['user']['id'] ?? null;
-$group_id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
-
-
-
-if (!$logged_in) {
-    header("Location: login.php");
-    exit;
-}
-
-if (!$group_id) {
-    http_response_code(404);
-    exit('Invalid ID.');
-}
-$pdo = require_once __DIR__ . '/db.php';
-
-$stmt = $pdo->prepare("SELECT study_groups.*, users.display_name AS owner_name,
-  COUNT(memberships.user_id) AS number_of_member,
-   (study_groups.capacity - COUNT(memberships.user_id)) AS places_left
-   FROM study_groups
-   LEFT JOIN users ON study_groups.owner_id = users.id
-   LEFT JOIN memberships ON study_groups.id = memberships.group_id
-   WHERE study_groups.id = ?
-   GROUP BY study_groups.id, users.display_name");
-$stmt->execute([$group_id]);
-$group = $stmt->fetch();
-
-if (!$group) {
-    http_response_code(404);
-    exit('Group not found.');
-}
-
-
-
-$is_member = false;
-$is_owner = false;
-$stmt = $pdo->prepare("SELECT COUNT(*) FROM memberships WHERE group_id = ? AND user_id = ?");
-$stmt->execute([$group_id, $user_id]);
-$is_member = (int)$stmt->fetchColumn() > 0;   
-  
-if (!$is_member) {
-    $_SESSION['error'] = "Not a member of this group.";
-    header("Location: group.php?id=" . $group_id);
-    exit;
-}
-
-$is_owner = ((int)$group['owner_id'] === (int)$user);
-if ($is_owner) {
-    $_SESSION['error'] = "Owner can't leave group.";
-    header("Location: group.php?id=" . $group_id);
-    exit;
-}   
-$stmtUser = $pdo->prepare("DELETE FROM memberships WHERE group_id = ? AND user_id = ?");
-$stmtUser->execute([$group_id, $user_id]);
-
-    header("Location: group.php?id=" . $group_id);
-    exit;
-
+$group = $group ?? [];
+$members = $members ?? [];
+$currentUserId = $currentUserId ?? null;
+$isOwner = (bool) ($isOwner ?? false);
+$isMember = (bool) ($isMember ?? false);
+$placesLeft = max(0, (int) ($placesLeft ?? 0));
+$success = $success ?? null;
+$error = $error ?? null;
+$groupId = (int) ($group['id'] ?? 0);
+$ownerName = (string) ($group['owner_name'] ?? $group['display_name'] ?? '');
 ?>
+
+<main class="container py-2">
+    <article class="card shadow-sm mb-4">
+        <header class="card-header bg-white">
+            <h1 class="h3 mb-1"><?= e((string) ($group['title'] ?? '')) ?></h1>
+            <p class="mb-0 text-secondary"><strong>Course:</strong> <?= e((string) ($group['course_code'] ?? '')) ?></p>
+        </header>
+
+        <section class="card-body">
+            <p class="mb-3"><?= e((string) ($group['description'] ?? '')) ?></p>
+
+            <ul class="list-group list-group-flush mb-4">
+                <li class="list-group-item px-0"><strong>Owner:</strong> <?= e($ownerName) ?></li>
+                <li class="list-group-item px-0"><strong>Time:</strong> <?= e((string) ($group['meets_at'] ?? '')) ?></li>
+                <li class="list-group-item px-0"><strong>Place:</strong> <?= e((string) ($group['location'] ?? '')) ?></li>
+                <li class="list-group-item px-0"><strong>Capacity:</strong> <?= (int) ($group['capacity'] ?? 0) ?></li>
+                <li class="list-group-item px-0"><strong>Places left:</strong> <?= $placesLeft ?></li>
+            </ul>
+
+            <section aria-labelledby="members-heading" class="mb-4">
+                <h2 id="members-heading" class="h5">Members List</h2>
+                <?php if (empty($members)): ?>
+                    <p class="text-secondary mb-0">No members</p>
+                <?php else: ?>
+                    <ul class="list-group">
+                        <?php foreach ($members as $member): ?>
+                            <li class="list-group-item"><?= e((string) ($member['display_name'] ?? '')) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
+
+            <?php if (!empty($success)): ?>
+                <p class="alert alert-success" role="status"><?= e((string) $success) ?></p>
+            <?php endif; ?>
+
+            <?php if (!empty($error)): ?>
+                <p class="error alert alert-danger" role="alert"><?= e((string) $error) ?></p>
+            <?php endif; ?>
+
+            <section aria-label="Membership actions">
+                <?php if ($currentUserId !== null): ?>
+                    <?php if ($isOwner): ?>
+                        <p class="mb-0 text-secondary"><strong>Owner of the group</strong></p>
+                    <?php elseif ($isMember): ?>
+                        <form action="<?= e(url('/groups/' . $groupId . '/leave')) ?>" method="POST" class="d-inline">
+                            <?= csrfField() ?>
+                            <button type="submit" class="btn btn-warning">Leave</button>
+                        </form>
+                    <?php elseif ($placesLeft > 0): ?>
+                        <form action="<?= e(url('/groups/' . $groupId . '/join')) ?>" method="POST" class="d-inline">
+                            <?= csrfField() ?>
+                            <button type="submit" class="btn btn-success">Join</button>
+                        </form>
+                    <?php else: ?>
+                        <p class="error alert alert-danger mb-0" role="alert">This study group is full.</p>
+                    <?php endif; ?>
+                <?php else: ?>
+                    <p class="mb-0"><a href="<?= e(url('/login')) ?>" class="btn btn-primary btn-sm">Log in</a></p>
+                <?php endif; ?>
+            </section>
+        </section>
+    </article>
+</main>

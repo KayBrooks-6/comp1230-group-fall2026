@@ -1,5 +1,6 @@
 <?php
-// src/Controllers/PageController.php
+
+declare(strict_types=1);
 
 namespace App\Controllers;
 
@@ -12,6 +13,10 @@ class PageController
     // GET /team
     public function team(): void
     {
-        // TODO: pass team info / members data and render 'team' inside layout
+        $this->view->show('team', [
+            'title'      => 'Study Group Finder - Team Page',
+            'teamNumber' => '9',
+            'section'    => '104 (CRN: 15556)',
+        ]);
     }
 }
