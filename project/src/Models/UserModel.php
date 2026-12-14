@@ -6,8 +6,7 @@ namespace App\Models;
 
 use PDO;
 
-class UserModel
-{
+class UserModel {
     public function __construct(private PDO $pdo) {}
 
     public function findByUsername(string $username): ?array

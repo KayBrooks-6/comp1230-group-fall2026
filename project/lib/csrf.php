@@ -1,7 +1,7 @@
 <?php
 // csfr.php for CSRF protection in our app with the three functions we need
 
-if (session_status() === PHP_SESSION_NONE) {
+if (session_status() === PHP_SESSION_NONE){
   session_start();
 }
 

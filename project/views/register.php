@@ -11,7 +11,6 @@ $errors = $errors ?? [];
         <header class="card-header bg-white">
             <h1 class="h3 mb-0">Register</h1>
         </header>
-
         <section class="card-body">
             <?php if (!empty($errors)): ?>
                 <aside class="error alert alert-danger py-2" role="alert">
