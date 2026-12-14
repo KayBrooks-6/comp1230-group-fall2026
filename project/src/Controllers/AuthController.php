@@ -7,8 +7,7 @@ namespace App\Controllers;
 use App\Models\UserModel;
 use App\View;
 
-class AuthController
-{
+class AuthController {
     public function __construct(
         private UserModel $users,
         private View $view

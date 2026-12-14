@@ -55,10 +55,9 @@ if (is_string($error) && $error !== '') {
                         required
                     >
                 </p>
-
                 <button type="submit" class="btn btn-primary w-100">Log In</button>
             </form>
-
+            
             <p class="mt-3 mb-0 text-center text-secondary">
                 Don't have an account?
                 <a href="<?= e(url('/register')) ?>" class="ms-1">Register here</a>

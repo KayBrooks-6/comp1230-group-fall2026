@@ -6,8 +6,7 @@ namespace App\Controllers;
 
 use App\View;
 
-class PageController
-{
+class PageController {
     public function __construct(private View $view) {}
 
     // GET /team

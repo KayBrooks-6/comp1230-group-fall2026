@@ -13,6 +13,7 @@ $section = (string) ($section ?? '104 (CRN: 15556)');
     </section>
 </section>
 
+
 <section class="card shadow-sm">
     <header class="card-header bg-white">
         <h2 class="h5 mb-0">Team Members &amp; Deliverables</h2>
